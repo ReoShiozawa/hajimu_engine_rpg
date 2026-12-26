@@ -364,7 +364,7 @@ HAJIMU_PLUGIN_ABI_EXPORT()
 HAJIMU_PLUGIN_EXPORT HajimuPluginInfo* hajimu_plugin_init(void) {
     static HajimuPluginInfo info = {
         .name           = "engine_rpg",
-        .version        = "1.3.0",
+        .version        = "1.3.1",
         .author         = "Reo Shiozawa",
         .description    = "はじむ用RPGエンジン (バトル/DB/ダイアログ/セーブ/ゴールド/状態異常/選択肢/装備/スキル/HP回復)",
         .functions      = funcs,
