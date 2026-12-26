@@ -24,6 +24,8 @@
 #endif
 #ifdef _WIN32
 #  include <windows.h>
+#  include <fcntl.h>
+#  include <io.h>
 #  include <direct.h>   /* _mkdir */
 #endif
 
@@ -110,8 +112,14 @@ bool rpg_save(int slot) {
     for (unsigned i=0; !f && i<128; ++i) {
         snprintf(temporary,sizeof(temporary),"%s.%lu.%llu.%u.tmp",path,
                  (unsigned long)GetCurrentProcessId(),(unsigned long long)GetTickCount64(),i);
-        f=fopen(temporary,"wbx");
-        if (!f && errno!=EEXIST) break;
+        /* MSVCRT does not implement the C11 "x" fopen flag on all runners. */
+        int fd=_open(temporary,_O_WRONLY|_O_CREAT|_O_EXCL|_O_BINARY|_O_NOINHERIT,_S_IREAD|_S_IWRITE);
+        if (fd>=0) {
+            f=_fdopen(fd,"wb");
+            if (!f) { _close(fd); remove(temporary); }
+            break;
+        }
+        if (errno!=EEXIST) break;
     }
 #else
     snprintf(temporary,sizeof(temporary),"%s.XXXXXX",path);
