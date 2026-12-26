@@ -76,6 +76,7 @@ void       rpg_skill_init(int id, const char* name, const char* desc,
 /* ======================== インベントリ ======================== */
 #define RPG_MAX_INVENTORY 64
 
+bool rpg_inventory_try_add(int item_id, int count);
 void rpg_inventory_add(int item_id, int count);
 void rpg_inventory_remove(int item_id, int count);
 int  rpg_inventory_count(int item_id);

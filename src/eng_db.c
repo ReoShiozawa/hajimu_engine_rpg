@@ -6,6 +6,7 @@
 #include "eng_rpg.h"
 #include <string.h>
 #include <stdio.h>
+#include <limits.h>
 
 /* ── グローバルデータベース ─────────────────────────────*/
 static RPG_Actor  g_actors[RPG_MAX_ACTORS + 1];  /* [0] 未使用, [1..MAX] */
@@ -78,16 +79,24 @@ void rpg_skill_init(int id, const char* name, const char* desc,
 }
 
 /* ── インベントリ ────────────────────────────────────────*/
+bool rpg_inventory_try_add(int item_id, int count) {
+    if (item_id < 1 || item_id > RPG_MAX_ITEMS || count <= 0) return false;
+    for (int i = 0; i < RPG_MAX_INVENTORY; ++i) {
+        if (g_inv[i].item_id == item_id) {
+            if (count > INT_MAX - g_inv[i].count) return false;
+            g_inv[i].count += count; return true;
+        }
+    }
+    for (int i = 0; i < RPG_MAX_INVENTORY; ++i) {
+        if (g_inv[i].item_id == 0) { g_inv[i].item_id = item_id; g_inv[i].count = count; return true; }
+    }
+    return false;
+}
 void rpg_inventory_add(int item_id, int count) {
-    for (int i = 0; i < RPG_MAX_INVENTORY; ++i) {
-        if (g_inv[i].item_id == item_id) { g_inv[i].count += count; return; }
-    }
-    for (int i = 0; i < RPG_MAX_INVENTORY; ++i) {
-        if (g_inv[i].item_id == 0) { g_inv[i].item_id = item_id; g_inv[i].count = count; return; }
-    }
-    fprintf(stderr, "[eng_rpg] インベントリ満杯\n");
+    (void)rpg_inventory_try_add(item_id,count);
 }
 void rpg_inventory_remove(int item_id, int count) {
+    if (item_id < 1 || item_id > RPG_MAX_ITEMS || count <= 0) return;
     for (int i = 0; i < RPG_MAX_INVENTORY; ++i) {
         if (g_inv[i].item_id == item_id) {
             g_inv[i].count -= count;

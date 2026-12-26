@@ -4,6 +4,7 @@
  * Copyright (c) 2026 Reo Shiozawa — MIT License
  */
 #include "hajimu_plugin.h"
+#include <limits.h>
 #include "eng_rpg.h"
 #include <string.h>
 
@@ -21,7 +22,7 @@ static RPG_Dialog* dlg(void) {
 /* ── ヘルパーマクロ ─────────────────────────────────────*/
 #define ARG_NUM(i) ((i) < argc && args[(i)].type == VALUE_NUMBER ? args[(i)].number : 0.0)
 #define ARG_STR(i) ((i) < argc && args[(i)].type == VALUE_STRING  ? args[(i)].string.data : "")
-#define ARG_INT(i) ((int)ARG_NUM(i))
+#define ARG_INT(i) (ARG_NUM(i) >= INT_MIN && ARG_NUM(i) <= INT_MAX ? (int)ARG_NUM(i) : 0)
 #define ARG_F(i)   ((float)ARG_NUM(i))
 #define ARG_B(i)   ((i) < argc && args[(i)].type == VALUE_BOOL ? args[(i)].boolean : false)
 #define NUM(v)     hajimu_number((double)(v))

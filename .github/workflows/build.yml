@@ -47,6 +47,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: ReoShiozawa/hajimu
+          ref: 1d04364cf314e8d88e856e25c92fe0a898b299d8 # v1.5.2
           path: _hajimu
           sparse-checkout: include
 
@@ -59,6 +60,7 @@ jobs:
         run: |
           cmake -B build -DHAJIMU_INCLUDE_DIR=$PWD/include -DCMAKE_BUILD_TYPE=Release
           cmake --build build
+          ctest --test-dir build --output-on-failure
 
       - name: MSYS2 セットアップ (Windows)
         if: runner.os == 'Windows'
@@ -75,6 +77,7 @@ jobs:
           cmake -B build -DHAJIMU_INCLUDE_DIR="$PWD/include" \
             -DCMAKE_BUILD_TYPE=Release -G "MinGW Makefiles"
           cmake --build build
+          ctest --test-dir build --output-on-failure
 
       - name: アーティファクトをリネーム
         shell: bash

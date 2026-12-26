@@ -6,6 +6,7 @@
 #include "eng_rpg.h"
 #include <string.h>
 #include <stdio.h>
+#include <limits.h>
 
 /* ======================== ゴールド ======================== */
 
@@ -13,7 +14,7 @@ static int g_gold = 0;
 
 int rpg_gold_get(void)          { return g_gold; }
 void rpg_gold_set(int amount)   { g_gold = amount < 0 ? 0 : amount; }
-void rpg_gold_add(int amount)   { g_gold += amount; if (g_gold < 0) g_gold = 0; }
+void rpg_gold_add(int amount)   { int64_t sum = (int64_t)g_gold + amount; g_gold = sum < 0 ? 0 : sum > INT_MAX ? INT_MAX : (int)sum; }
 bool rpg_gold_spend(int amount) {
     if (amount < 0 || g_gold < amount) return false;
     g_gold -= amount;
@@ -26,9 +27,9 @@ bool rpg_shop_buy(int item_id, int count) {
     if (count <= 0) return false;
     RPG_Item* it = rpg_item_get(item_id);
     if (!it) return false;
-    int total = it->price * count;
-    if (!rpg_gold_spend(total)) return false;
-    rpg_inventory_add(item_id, count);
+    int64_t total = (int64_t)it->price * count;
+    if (total < 0 || total > g_gold || !rpg_inventory_try_add(item_id,count)) return false;
+    g_gold -= (int)total;
     return true;
 }
 
@@ -36,9 +37,11 @@ bool rpg_shop_sell(int item_id, int count) {
     if (count <= 0) return false;
     if (rpg_inventory_count(item_id) < count) return false;
     RPG_Item* it = rpg_item_get(item_id);
-    int gain = it ? (it->price / 2) * count : 0;
+    if (!it || it->price < 0) return false;
+    int64_t gain = (int64_t)(it->price / 2) * count;
+    if (gain > INT_MAX - g_gold) return false;
     rpg_inventory_remove(item_id, count);
-    rpg_gold_add(gain);
+    rpg_gold_add((int)gain);
     return true;
 }
 

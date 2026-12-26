@@ -9,6 +9,7 @@
 #include <stdio.h>
 #include <time.h>
 #include <math.h>
+#include <limits.h>
 
 /* ── 乱数ヘルパー ────────────────────────────────────────*/
 static bool g_rand_init = false;
@@ -20,31 +21,40 @@ static int rpg_rand(int lo, int hi) {
 
 /* ── ダメージ計算 ────────────────────────────────────────*/
 int rpg_calc_damage(int atk, int def) {
-    int base = atk * 4 - def * 2;
+    int64_t base = (int64_t)atk * 4 - (int64_t)def * 2;
     if (base < 1) base = 1;
-    int var = (int)(base * 0.1f);
-    return base + rpg_rand(-var, var);
+    if (base > INT_MAX) base = INT_MAX;
+    int var = (int)(base / 10);
+    int64_t value = base + rpg_rand(-var,var);
+    return value > INT_MAX ? INT_MAX : (int)value;
 }
 
 /* ── 経験値・レベルアップ ────────────────────────────────*/
+static int safe_stat_add(int value, int increment) {
+    int64_t result = (int64_t)value + increment;
+    return result > INT_MAX ? INT_MAX : result < INT_MIN ? INT_MIN : (int)result;
+}
+
 void rpg_gain_exp(int actor_id, int exp) {
     RPG_Actor* a = rpg_actor_get(actor_id);
-    if (!a) return;
-    a->exp += exp;
+    if (!a || exp<=0 || a->level<=0 || a->next_exp<=0) return;
+    a->exp = safe_stat_add(a->exp,exp);
     while (a->exp >= a->next_exp) {
         a->exp -= a->next_exp;
-        a->level++;
-        a->next_exp = (int)(a->next_exp * 1.5f);
+        if (a->level==INT_MAX) break;
+        ++a->level;
+        int step=a->next_exp/2;
+        a->next_exp=safe_stat_add(a->next_exp,step>0 ? step : 1);
         /* レベルアップでステータス上昇 */
         int gain_hp = 10 + rpg_rand(0, 10);
         int gain_mp = 5  + rpg_rand(0, 5);
-        a->max_hp += gain_hp;
-        a->max_mp += gain_mp;
-        a->hp     += gain_hp;  /* 全回復 */
-        a->mp     += gain_mp;
-        a->atk++;
-        a->def++;
-        a->spd    += rpg_rand(0, 1);
+        a->max_hp = safe_stat_add(a->max_hp,gain_hp);
+        a->max_mp = safe_stat_add(a->max_mp,gain_mp);
+        a->hp = safe_stat_add(a->hp,gain_hp);  /* 全回復 */
+        a->mp = safe_stat_add(a->mp,gain_mp);
+        a->atk=safe_stat_add(a->atk,1);
+        a->def=safe_stat_add(a->def,1);
+        a->spd = safe_stat_add(a->spd,rpg_rand(0, 1));
         printf("[RPG] %s Lv.%d → Lv.%d!\n", a->name, a->level-1, a->level);
     }
 }
@@ -105,7 +115,7 @@ void rpg_battle_do_action(RPG_Battle* b, int actor_id,
             }
             actor->mp -= sk->mp_cost;
             if (target && target->alive) {
-                int dmg = rpg_calc_damage(actor->atk + sk->power, target->def);
+                int dmg = rpg_calc_damage(safe_stat_add(actor->atk,sk->power), target->def);
                 b->last_damage = dmg;
                 target->hp -= dmg;
                 if (target->hp <= 0) { target->hp = 0; target->alive = false; }

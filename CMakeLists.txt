@@ -40,3 +40,15 @@ set_target_properties(engine_rpg PROPERTIES
     PREFIX ""
     LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}"
 )
+
+include(CTest)
+if(BUILD_TESTING)
+    add_executable(test_save_shop tests/test_save_shop.c src/eng_save.c src/eng_db.c src/eng_extra.c src/eng_battle.c)
+    target_include_directories(test_save_shop PRIVATE include vendor)
+    if(UNIX AND NOT APPLE)
+        target_link_libraries(test_save_shop PRIVATE m dl pthread)
+    endif()
+    add_test(NAME test_save_shop COMMAND test_save_shop)
+    file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/test-home")
+    set_tests_properties(test_save_shop PROPERTIES ENVIRONMENT "HOME=${CMAKE_CURRENT_BINARY_DIR}/test-home;HJP_TEST_HOME=${CMAKE_CURRENT_BINARY_DIR}/test-home")
+endif()
